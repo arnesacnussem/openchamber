@@ -737,7 +737,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       scrollRef={scrollContainerRef}
     >
       <ScrollableOverlay
-        ref={setScrollContainer} useScrollShadow hideTopScrollShadow scrollShadowSize={40}
+        ref={setScrollContainer} useScrollShadow measureDuringLayout hideTopScrollShadow scrollShadowSize={40}
         scrollShadowSurface={view.mobileVariant ? 'var(--background)' : 'var(--sidebar)'}
         outerClassName="flex-1 min-h-0" className="oc-sidebar-scroller pb-1 ps-2.5 pe-2 [overflow-anchor:none]"
       >

@@ -11,6 +11,7 @@ type ScrollShadowProps = React.HTMLAttributes<HTMLElement> & {
   hideTopShadow?: boolean;
   hideBottomShadow?: boolean;
   observeMutations?: boolean;
+  measureDuringLayout?: boolean;
   surface?: string;
   onVisibilityChange?: (state: ScrollShadowVisibility) => void;
 };
@@ -38,6 +39,7 @@ export const ScrollShadow = React.forwardRef<HTMLElement, ScrollShadowProps>(
         hideTopShadow = false,
         hideBottomShadow = false,
         observeMutations = true,
+        measureDuringLayout,
         surface,
         onVisibilityChange,
         style,
@@ -67,6 +69,7 @@ export const ScrollShadow = React.forwardRef<HTMLElement, ScrollShadowProps>(
       hideTopShadow,
       hideBottomShadow,
       observeMutations,
+      measureDuringLayout,
       onVisibilityChange,
     });
 

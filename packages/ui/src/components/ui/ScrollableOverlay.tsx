@@ -16,6 +16,7 @@ type ScrollableOverlayProps = React.HTMLAttributes<HTMLElement> & {
   fillContainer?: boolean;
   preventOverscroll?: boolean;
   useScrollShadow?: boolean;
+  measureDuringLayout?: boolean;
   scrollShadowSize?: number;
   scrollShadowSurface?: string;
   hideTopScrollShadow?: boolean;
@@ -43,6 +44,7 @@ export const ScrollableOverlay = React.forwardRef<HTMLElement, ScrollableOverlay
     fillContainer = true,
     preventOverscroll = false,
     useScrollShadow = false,
+    measureDuringLayout,
     scrollShadowSize,
     scrollShadowSurface,
     hideTopScrollShadow = false,
@@ -79,6 +81,7 @@ export const ScrollableOverlay = React.forwardRef<HTMLElement, ScrollableOverlay
             surface={scrollShadowSurface}
             hideTopShadow={hideTopScrollShadow}
             hideBottomShadow={hideBottomScrollShadow}
+            measureDuringLayout={measureDuringLayout}
             className={cn(
               "overlay-scrollbar-target overlay-scrollbar-container",
               preventOverscroll && "overscroll-none",

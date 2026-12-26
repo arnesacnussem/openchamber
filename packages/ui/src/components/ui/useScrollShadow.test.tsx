@@ -3,6 +3,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Window } from 'happy-dom';
 import { useScrollShadow } from './useScrollShadow';
+import { holdLayoutTransition } from '@/lib/layoutAnimation';
 
 test('clears a retained scroller shadow on detach and restores it on reconnect', async () => {
   const dom = new Window();
@@ -10,6 +11,7 @@ test('clears a retained scroller shadow on detach and restores it on reconnect',
     window: dom,
     document: dom.document,
     HTMLElement: dom.HTMLElement,
+    Event: dom.Event,
     ResizeObserver: dom.ResizeObserver,
     requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
     cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
@@ -33,8 +35,8 @@ test('clears a retained scroller shadow on detach and restores it on reconnect',
   });
   const ref = { current: node };
 
-  function Shadow() {
-    useScrollShadow(ref, { observeMutations: false });
+  function Shadow({ live = false }: { live?: boolean }) {
+    useScrollShadow(ref, { observeMutations: false, measureDuringLayout: live });
     return null;
   }
 
@@ -49,6 +51,17 @@ test('clears a retained scroller shadow on detach and restores it on reconnect',
     expect(node.hasAttribute('data-top-bottom-scroll')).toBe(false);
     await act(async () => root.render(<Shadow />));
     expect(node.getAttribute('data-top-bottom-scroll')).toBe('true');
+    const release = holdLayoutTransition();
+    try {
+      node.scrollTop = 0;
+      await act(async () => root.render(<Shadow live />));
+      expect(node.getAttribute('data-bottom-scroll')).toBe('true');
+      node.scrollTop = 500;
+      node.dispatchEvent(new Event('scroll'));
+      expect(node.getAttribute('data-bottom-scroll')).toBe('false');
+    } finally {
+      release();
+    }
   } finally {
     await act(async () => root.unmount());
     host.remove();

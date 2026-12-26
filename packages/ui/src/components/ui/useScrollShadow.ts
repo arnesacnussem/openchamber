@@ -12,6 +12,7 @@ type UseScrollShadowOptions = {
   hideTopShadow?: boolean;
   hideBottomShadow?: boolean;
   observeMutations?: boolean;
+  measureDuringLayout?: boolean;
   onVisibilityChange?: (state: ScrollShadowVisibility) => void;
 };
 
@@ -59,6 +60,7 @@ export const useScrollShadow = (
     hideTopShadow = false,
     hideBottomShadow = false,
     observeMutations = true,
+    measureDuringLayout = false,
     onVisibilityChange,
   }: UseScrollShadowOptions = {},
 ): void => {
@@ -134,7 +136,7 @@ export const useScrollShadow = (
     let rafId: number | null = null;
     const throttledCheck = () => {
       if (rafId !== null) return;
-      if (isLayoutAnimating()) {
+      if (!measureDuringLayout && isLayoutAnimating()) {
         runWhenLayoutSettled(throttledCheck);
         return;
       }
@@ -145,11 +147,11 @@ export const useScrollShadow = (
     };
 
     const handleScroll = () => checkOverflow();
-    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(throttledCheck) : null;
+    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measureDuringLayout ? checkOverflow : throttledCheck) : null;
     const mutationObserver =
       observeMutations && typeof MutationObserver !== "undefined" ? new MutationObserver(throttledCheck) : null;
 
-    if (isLayoutAnimating()) {
+    if (!measureDuringLayout && isLayoutAnimating()) {
       runWhenLayoutSettled(throttledCheck);
     } else {
       checkOverflow();
@@ -170,6 +172,7 @@ export const useScrollShadow = (
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
       clearScrollShadowAttributes(el);
+      appliedRef.current.initialized = false;
     };
-  }, [checkOverflow, elementRef, observeMutations]);
+  }, [checkOverflow, elementRef, measureDuringLayout, observeMutations]);
 };
