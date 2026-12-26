@@ -850,6 +850,8 @@ export const dict: LocaleDictionary = {
   'header.sessionTabs.stripAria': 'Sessies openen',
   'header.sessionTabs.off': 'Uit',
   'header.sessionTabs.vertical': 'Verticaal',
+  'header.sessionTabs.hideHeader': 'Chatkop verbergen bij verticale tabbladen',
+  'header.sessionTabs.restoreHeader': 'Chatkop tonen',
   'header.sessionTabs.open': 'Open tabbladen',
   'header.sessionTabs.horizontal': 'Horizontaal',
   'header.sessionTabs.collapse': 'Tabbladen inklappen',

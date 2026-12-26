@@ -2,6 +2,13 @@ import type { SettingsSearchItem } from './search';
 
 export const PANEL_SIDES_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
+    id: 'appearance.hide-web-header',
+    page: 'general',
+    titleKey: 'header.sessionTabs.hideHeader',
+    keywords: ['header', 'toolbar', 'top bar', 'vertical tabs', '顶栏', '顶部栏'],
+    isAvailable: (ctx) => ctx.isWeb && !ctx.isDesktop && !ctx.isMobile && !ctx.isVSCode,
+  },
+  {
     id: 'appearance.file-tree-side',
     page: 'general',
     titleKey: 'settings.openchamber.visual.field.fileTreeSide',

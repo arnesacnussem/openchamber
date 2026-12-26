@@ -773,6 +773,8 @@ export const dict = {
   'header.sessionTabs.stripAria': "Sessioni aperte",
   'header.sessionTabs.off': 'Disattivate',
   'header.sessionTabs.vertical': 'Verticali',
+  'header.sessionTabs.hideHeader': 'Nascondi la barra superiore della chat con le schede verticali',
+  'header.sessionTabs.restoreHeader': 'Mostra la barra superiore della chat',
   'header.sessionTabs.open': 'Schede aperte',
   'header.sessionTabs.horizontal': 'Orizzontali',
   'header.sessionTabs.collapse': 'Comprimi schede',

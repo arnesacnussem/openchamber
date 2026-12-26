@@ -771,6 +771,8 @@ export const dict = {
   'header.sessionTabs.stripAria': 'Offene Sitzungen',
   'header.sessionTabs.off': 'Aus',
   'header.sessionTabs.vertical': 'Vertikal',
+  'header.sessionTabs.hideHeader': 'Chat-Kopfzeile bei vertikalen Tabs ausblenden',
+  'header.sessionTabs.restoreHeader': 'Chat-Kopfzeile anzeigen',
   'header.sessionTabs.open': 'Offene Tabs',
   'header.sessionTabs.horizontal': 'Horizontal',
   'header.sessionTabs.collapse': 'Tabs einklappen',

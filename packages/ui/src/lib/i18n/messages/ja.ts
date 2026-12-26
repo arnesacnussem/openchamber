@@ -850,6 +850,8 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.stripAria': '開いているセッション',
   'header.sessionTabs.off': 'オフ',
   'header.sessionTabs.vertical': '垂直',
+  'header.sessionTabs.hideHeader': '垂直タブの使用時にチャットのヘッダーを非表示にする',
+  'header.sessionTabs.restoreHeader': 'チャットのヘッダーを表示',
   'header.sessionTabs.open': '開いているタブ',
   'header.sessionTabs.horizontal': '水平',
   'header.sessionTabs.collapse': 'タブを折りたたむ',

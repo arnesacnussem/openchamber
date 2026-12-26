@@ -34,6 +34,14 @@ const applyOverlayInsets = (
   root.style.setProperty('--oc-wco-left-inset', clampPx(leftInsetPx));
   root.style.setProperty('--oc-wco-right-inset', clampPx(rightInsetPx));
   root.style.setProperty('--oc-wco-titlebar-height', clampPx(titlebarHeightPx));
+  root.style.setProperty('--oc-wco-left-height', clampPx(leftInsetPx > 0 ? titlebarHeightPx : 0));
+  root.style.setProperty('--oc-wco-right-height', clampPx(rightInsetPx > 0 ? titlebarHeightPx : 0));
+  if (titlebarHeightPx <= 0) {
+    root.removeAttribute('data-window-controls-overlay');
+  } else {
+    const fitsCorner = Math.max(leftInsetPx, rightInsetPx) <= 280;
+    root.dataset.windowControlsOverlay = !fitsCorner ? 'wide' : leftInsetPx === 0 ? 'right' : rightInsetPx === 0 ? 'left' : 'both';
+  }
 };
 
 export const useWindowControlsOverlayLayout = () => {

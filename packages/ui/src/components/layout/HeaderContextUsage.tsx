@@ -30,7 +30,7 @@ const HeaderContextCost: React.FC<{ sessionId: string }> = ({ sessionId }) => {
   );
 };
 
-const HeaderContextUsageComponent: React.FC<{ buttonClassName: string }> = ({ buttonClassName }) => {
+const HeaderContextUsageComponent: React.FC<{ buttonClassName: string; compact?: boolean }> = ({ buttonClassName, compact }) => {
   const { t } = useI18n();
   const { sessionId, fill, limit } = useCurrentContextReading();
   const effectiveDirectory = useEffectiveDirectory();
@@ -56,10 +56,10 @@ const HeaderContextUsageComponent: React.FC<{ buttonClassName: string }> = ({ bu
           onClick={directoryKey ? () => openContextSurface(directoryKey, 'context') : undefined}
           aria-label={t('contextUsage.aria.label')}
           aria-pressed={contextShown}
-          className={cn(buttonClassName, 'w-auto gap-1.5 px-1 tabular-nums', contextShown && 'text-foreground')}
+          className={cn(buttonClassName, !compact && 'w-auto gap-1.5 px-1 tabular-nums', contextShown && 'text-foreground')}
         >
           <ContextRing percent={percent ?? 0} arcColor={arcColor} className="size-4" />
-          <span dir="ltr" className="typography-meta whitespace-nowrap">
+          <span dir="ltr" className={compact ? 'sr-only' : 'typography-meta whitespace-nowrap'}>
             {percent === null ? UNKNOWN_PERCENT : `${Math.min(percent, 999).toFixed(1)}%`}
             <HeaderContextCost sessionId={sessionId} />
           </span>

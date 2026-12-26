@@ -850,6 +850,8 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.stripAria': '열린 세션',
   'header.sessionTabs.off': '끄기',
   'header.sessionTabs.vertical': '세로',
+  'header.sessionTabs.hideHeader': '세로 탭 사용 시 채팅 상단 표시줄 숨기기',
+  'header.sessionTabs.restoreHeader': '채팅 상단 표시줄 표시',
   'header.sessionTabs.open': '열린 탭',
   'header.sessionTabs.horizontal': '가로',
   'header.sessionTabs.collapse': '탭 접기',

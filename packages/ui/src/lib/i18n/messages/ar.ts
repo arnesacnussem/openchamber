@@ -728,6 +728,8 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.stripAria': 'الجلسات المفتوحة',
   'header.sessionTabs.off': 'إيقاف',
   'header.sessionTabs.vertical': 'عمودية',
+  'header.sessionTabs.hideHeader': 'إخفاء الشريط العلوي للدردشة عند استخدام علامات التبويب العمودية',
+  'header.sessionTabs.restoreHeader': 'إظهار الشريط العلوي للدردشة',
   'header.sessionTabs.open': 'علامات التبويب المفتوحة',
   'header.sessionTabs.horizontal': 'أفقية',
   'header.sessionTabs.collapse': 'طي علامات التبويب',

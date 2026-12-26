@@ -687,6 +687,8 @@ export const dict: LocaleDictionary = {
   'header.sessionTabs.stripAria': 'Sessions ouvertes',
   'header.sessionTabs.off': 'Désactivés',
   'header.sessionTabs.vertical': 'Verticaux',
+  'header.sessionTabs.hideHeader': 'Masquer l’en-tête du chat avec les onglets verticaux',
+  'header.sessionTabs.restoreHeader': 'Afficher l’en-tête du chat',
   'header.sessionTabs.open': 'Onglets ouverts',
   'header.sessionTabs.horizontal': 'Horizontaux',
   'header.sessionTabs.collapse': 'Réduire les onglets',

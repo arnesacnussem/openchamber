@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useUIStore } from '@/stores/useUIStore';
 import { WORK_STATUS_COLUMN_WIDTH, WORK_STATUS_PANEL_WIDTH } from './useWorkStatusVisibility';
 import { setWorkStatusColumn } from '@/components/layout/rightSlot';
+import { WebHeaderHostContext } from '@/components/layout/useSessionTabLayout';
 import { LAYOUT_ANIMATION_EASING } from '@/lib/layoutAnimation';
 import { useLayoutAnimationOnChange } from '@/hooks/useLayoutAnimationOnChange';
 import { panelSpringDuration } from '@/lib/motion/panelSpring';
@@ -36,6 +37,7 @@ const WORK_STATUS_SPRING = springCss({ duration: panelSpringDuration(WORK_STATUS
 
 export const WorkStatusPanel: React.FC<Props> = ({ sessionId, directory, visible, reserved = false, besidePanel = false, repositoryEnabled = true, overlay = false }) => {
   const { t, direction } = useI18n();
+  const headerHost = React.useContext(WebHeaderHostContext);
   const baseTransitionMs = useLayoutAnimationMs();
   const panelTransitionMs = baseTransitionMs > 0 ? (overlay ? baseTransitionMs : WORK_STATUS_SPRING.durationMs) : 0;
   const panelTransitionEasing = overlay ? PANEL_TRANSITION_EASING : WORK_STATUS_SPRING.easing;
@@ -71,6 +73,7 @@ export const WorkStatusPanel: React.FC<Props> = ({ sessionId, directory, visible
 
   const empty = contentMounted && renderedSections === 0 && !allSectionsHidden;
   const wantsColumn = !overlay && reserved && !empty;
+  const showHeaderTools = headerHost && interactive && (overlay || wantsColumn);
   const wantsColumnBesidePanel = wantsColumn && besidePanel;
   React.useLayoutEffect(() => {
     if (overlay) return undefined;
@@ -164,13 +167,15 @@ export const WorkStatusPanel: React.FC<Props> = ({ sessionId, directory, visible
           transitionTimingFunction: PANEL_TRANSITION_EASING,
         } : { width: WORK_STATUS_COLUMN_WIDTH }}
       >
+      {showHeaderTools && <div data-work-status-tools="" ref={headerHost}
+        className="app-region-no-drag flex shrink-0 items-center gap-1 px-3 pe-10 pt-2" />}
       <Tooltip>
         <TooltipTrigger asChild>
           <button
             type="button"
             aria-label={t('chat.workStatus.sections.open')}
             onClick={() => setSectionsDialogOpen(true)}
-            className={cn('absolute z-10 inline-flex h-6 items-center rounded px-1 text-muted-foreground transition-colors hover:text-foreground', overlay ? 'inset-e-3 top-3.5' : 'inset-e-4 top-[1.0625rem]')}
+            className={cn('absolute z-10 inline-flex h-6 items-center rounded px-1 text-muted-foreground transition-colors hover:text-foreground', showHeaderTools ? 'inset-e-4 top-2.5' : overlay ? 'inset-e-3 top-3.5' : 'inset-e-4 top-[1.0625rem]')}
           >
             <Icon name="list-settings" className="size-[0.8125rem]" />
           </button>
@@ -185,7 +190,7 @@ export const WorkStatusPanel: React.FC<Props> = ({ sessionId, directory, visible
         onScroll={handleScroll}
         size={24}
         surface={overlay ? undefined : 'var(--background)'}
-        className={cn('oc-hide-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden [&>section:first-child>:first-child]:pe-7', overlay ? 'p-2' : 'p-3')}
+        className={cn('oc-hide-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden', !showHeaderTools && '[&>section:first-child>:first-child]:pe-7', overlay ? 'p-2' : 'p-3', showHeaderTools && 'pt-1')}
       >
         <WorkStatusSectionList
           sessionId={sessionId}

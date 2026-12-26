@@ -850,6 +850,8 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.stripAria': '打开的会话',
   'header.sessionTabs.off': '关闭',
   'header.sessionTabs.vertical': '垂直',
+  'header.sessionTabs.hideHeader': '使用垂直标签页时隐藏聊天顶栏',
+  'header.sessionTabs.restoreHeader': '显示聊天顶栏',
   'header.sessionTabs.open': '打开的标签页',
   'header.sessionTabs.horizontal': '水平',
   'header.sessionTabs.collapse': '折叠标签页',

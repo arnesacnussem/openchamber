@@ -859,6 +859,8 @@ export const dict: Record<I18nKey, string> = {
   "header.sessionTabs.stripAria": "Sessões abertas",
   "header.sessionTabs.off": "Desativadas",
   "header.sessionTabs.vertical": "Verticais",
+  "header.sessionTabs.hideHeader": "Ocultar o cabeçalho do chat com abas verticais",
+  "header.sessionTabs.restoreHeader": "Mostrar cabeçalho do chat",
   "header.sessionTabs.open": "Abas abertas",
   "header.sessionTabs.horizontal": "Horizontais",
   "header.sessionTabs.collapse": "Recolher abas",

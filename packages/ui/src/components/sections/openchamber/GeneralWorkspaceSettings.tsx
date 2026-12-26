@@ -39,7 +39,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
 import { railDockOf } from '@/lib/workspace/zones';
 import { MobileWorkspaceTabsSettings } from './MobileWorkspaceTabsSettings';
-import { useSessionTabLayout } from '@/components/layout/useSessionTabLayout';
+import { setWebHeaderHidden, useSessionTabLayout } from '@/components/layout/useSessionTabLayout';
 
 const MESSAGE_STREAM_TRANSPORT_OPTIONS: Array<{ id: 'auto' | 'ws' | 'sse'; labelKey: I18nKey; descriptionKey: I18nKey }> = [
   {
@@ -369,6 +369,15 @@ const PanelsAndLinksSection: React.FC = () => {
           ariaLabel={t('settings.openchamber.visual.field.sessionTabsAria')}
           info={t('settings.openchamber.visual.field.sessionTabsInfo')}
           settingsItem="appearance.session-tabs"
+        />
+      ) : null}
+      {!isMobile && tabs.canHideHeader ? (
+        <SettingsCheckboxRow
+          checked={tabs.hideHeader}
+          onChange={setWebHeaderHidden}
+          label={t('header.sessionTabs.hideHeader')}
+          ariaLabel={t('header.sessionTabs.hideHeader')}
+          settingsItem="appearance.hide-web-header"
         />
       ) : null}
       {!isMobile && sessionTabsEnabled ? (

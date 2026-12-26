@@ -861,6 +861,8 @@ export const dict: LocaleDictionary = {
   "header.sessionTabs.stripAria": "Sesións abertas",
   "header.sessionTabs.off": "Desactivadas",
   "header.sessionTabs.vertical": "Verticais",
+  "header.sessionTabs.hideHeader": "Agochar a cabeceira do chat coas pestanas verticais",
+  "header.sessionTabs.restoreHeader": "Amosar a cabeceira do chat",
   "header.sessionTabs.open": "Pestanas abertas",
   "header.sessionTabs.horizontal": "Horizontais",
   "header.sessionTabs.collapse": "Contraer pestanas",

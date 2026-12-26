@@ -32,6 +32,18 @@ const runtimeCtx = {
 };
 
 describe('settings search', () => {
+  test('finds the vertical tab header preference only on desktop-width web clients', () => {
+    for (const [context, expected] of [
+      [runtimeCtx, true],
+      [{ ...runtimeCtx, isDesktop: true }, false],
+      [{ ...runtimeCtx, isMobile: true }, false],
+      [{ ...runtimeCtx, isVSCode: true, isWeb: false }, false],
+    ] as const) {
+      const results = buildSettingsSearchResults({ query: 'top bar', runtimeCtx: context, t, getPageTitle: (page) => page });
+      expect(results.some((item) => item.id === 'appearance.hide-web-header' && item.page === 'general')).toBe(expected);
+    }
+  });
+
   test('vertical tabs finds the existing session tabs control on desktop and web', () => {
     for (const ctx of [runtimeCtx, { ...runtimeCtx, isDesktop: true }, { ...runtimeCtx, isMobile: true }, { ...runtimeCtx, isVSCode: true }]) {
       const results = buildSettingsSearchResults({ query: 'vertical tabs', runtimeCtx: ctx, t, getPageTitle: (page) => page });

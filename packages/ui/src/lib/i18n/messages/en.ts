@@ -849,6 +849,8 @@ export const dict = {
   'header.sessionTabs.stripAria': 'Open sessions',
   'header.sessionTabs.off': 'Off',
   'header.sessionTabs.vertical': 'Vertical',
+  'header.sessionTabs.hideHeader': 'Hide the chat header with vertical tabs',
+  'header.sessionTabs.restoreHeader': 'Show chat header',
   'header.sessionTabs.open': 'Open tabs',
   'header.sessionTabs.horizontal': 'Horizontal',
   'header.sessionTabs.collapse': 'Collapse tabs',

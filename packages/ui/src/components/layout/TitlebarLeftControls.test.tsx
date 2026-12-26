@@ -64,6 +64,26 @@ async function renderControls(railWidth = 0) {
 }
 
 describe('TitlebarLeftControls', () => {
+  test('Electron keeps vertical tabs but ignores and preserves a hidden Web header', async () => {
+    const { useSessionTabLayout, setWebHeaderHidden } = await import('./useSessionTabLayout');
+    const Probe = () => {
+      const tabs = useSessionTabLayout();
+      return <output>{JSON.stringify([tabs.available, tabs.canHideHeader, tabs.hideHeader])}</output>;
+    };
+    const render = async () => {
+      await act(async () => root.render(<Probe />));
+      return document.querySelector('output')?.textContent;
+    };
+    setWebHeaderHidden(true);
+    expect(await render()).toBe('[true,true,true]');
+    Object.defineProperty(browser, '__OPENCHAMBER_ELECTRON__', { configurable: true, value: { runtime: 'electron' } });
+    expect(await render()).toBe('[true,false,false]');
+    setWebHeaderHidden(false);
+    Reflect.deleteProperty(browser, '__OPENCHAMBER_ELECTRON__');
+    expect(await render()).toBe('[true,true,true]');
+    await act(async () => setWebHeaderHidden(false));
+  });
+
   test('the tab peek opens the command palette and settings without pinning the workspace', async () => {
     const previous = useUIStore.getState();
     const render = async (peeking: boolean) => act(async () => root.render(

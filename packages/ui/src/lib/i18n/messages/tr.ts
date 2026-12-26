@@ -3857,6 +3857,8 @@ export const dict = {
   'header.sessionTabs.stripAria': 'Açık session\'lar',
   'header.sessionTabs.off': 'Kapalı',
   'header.sessionTabs.vertical': 'Dikey',
+  'header.sessionTabs.hideHeader': 'Dikey sekmelerde sohbet üst çubuğunu gizle',
+  'header.sessionTabs.restoreHeader': 'Sohbet üst çubuğunu göster',
   'header.sessionTabs.open': 'Açık sekmeler',
   'header.sessionTabs.horizontal': 'Yatay',
   'header.sessionTabs.collapse': 'Sekmeleri daralt',

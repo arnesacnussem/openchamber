@@ -32,7 +32,7 @@ import { WindowsWindowControls } from '@/components/desktop/WindowsWindowControl
 import { useDeviceInfo, useTabletStandalonePwaRuntime } from '@/lib/device';
 import { cn, isWindows } from '@/lib/utils';
 import { useKeybinds } from '@/hooks/useKeybind';
-import { useWorkStatusToggle } from './useWorkStatusToggle';
+import { HeaderActionsSlot, WorkStatusButton } from './WebHeaderTools';
 
 import { nodeIdOfLocation, spaceIdOfLocation } from '@/lib/locations/location';
 import { useDraftRemoteTarget } from '@/lib/locations/useDraftRemoteTarget';
@@ -78,7 +78,7 @@ type HeaderSessionSnapshot = {
   slug: string | null;
 };
 
-export const Header: React.FC<{ tabsHost?: HTMLDivElement | 'mounting' | null; railWidth?: number }> = ({ tabsHost, railWidth = 0 }) => {
+export const Header: React.FC<{ tabsHost?: HTMLDivElement | 'mounting' | null; railWidth?: number; actionsHost?: HTMLDivElement | null }> = ({ tabsHost, railWidth = 0, actionsHost = null }) => {
   streamPerfCount('ui.header.render');
   const { t, direction } = useI18n();
   const isSidebarOpen = useUIStore((state) => state.isSidebarOpen);
@@ -163,7 +163,6 @@ export const Header: React.FC<{ tabsHost?: HTMLDivElement | 'mounting' | null; r
   const isVSCode = React.useMemo(() => isVSCodeRuntime(), []);
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
   const workStatusPanelVisible = useUIStore((state) => state.workStatusPanelVisible);
-  const workStatus = useWorkStatusToggle(!isMobile && !isVSCode);
 
 
 
@@ -959,11 +958,11 @@ export const Header: React.FC<{ tabsHost?: HTMLDivElement | 'mounting' | null; r
 
         {activeSurfaceHeader || isVSCode || !sessionTabsEnabled ? <div className="flex-1" /> : null}
 
-        <div className="flex shrink-0 items-center gap-2">
+        <HeaderActionsSlot host={actionsHost}>
           {!isVSCode && !activeSurfaceHeader ? (
             <>
-              <HeaderContextUsage buttonClassName={DESKTOP_HEADER_ICON_BUTTON_CLASS} />
-              <HeaderProjectControls buttonClassName={DESKTOP_HEADER_QUIET_ICON_BUTTON_CLASS} />
+              <HeaderContextUsage buttonClassName={DESKTOP_HEADER_ICON_BUTTON_CLASS} compact={Boolean(actionsHost)} />
+              <HeaderProjectControls buttonClassName={actionsHost ? 'oc-quiet-icon inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:text-foreground' : DESKTOP_HEADER_QUIET_ICON_BUTTON_CLASS} />
             </>
           ) : null}
           {showMiniChatHeaderAction ? (
@@ -983,36 +982,15 @@ export const Header: React.FC<{ tabsHost?: HTMLDivElement | 'mounting' | null; r
               </TooltipContent>
             </Tooltip>
           ) : null}
-          {!isVSCode ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  data-work-status-toggle="true"
-                  aria-pressed={workStatus.active}
-                  aria-label={t('header.workStatusPanel.toggleAria')}
-                  onClick={workStatus.toggle}
-                  className={cn(
-                    DESKTOP_HEADER_QUIET_ICON_BUTTON_CLASS,
-                    workStatus.active && 'oc-selected text-interactive-selection-foreground hover:text-interactive-selection-foreground',
-                  )}
-                >
-                  <Icon name="panel-card" className="h-4 w-4" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                <TooltipLabelWithShortcut label={workStatus.label} shortcut={workStatus.shortcut} />
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
+          {!isVSCode && <WorkStatusButton compact={Boolean(actionsHost)} mobile={isMobile} />}
 
-          <WindowsWindowControls visible={endEdgeOwnedByInWindowControls} position={windowControlsSide} />
-        </div>
+        </HeaderActionsSlot>
+        <WindowsWindowControls visible={endEdgeOwnedByInWindowControls} position={windowControlsSide} />
       </div>
     </div>
   );
 
-  const headerClassName = 'header-safe-area relative z-10';
+  const headerClassName = actionsHost ? 'header-safe-area invisible pointer-events-none absolute inset-x-0 top-0' : 'header-safe-area relative z-10';
 
   return (
     <>

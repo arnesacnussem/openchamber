@@ -38,7 +38,7 @@ import { useUpdatePolling } from '@/hooks/useUpdatePolling';
 import { useGuestUpdateNotice } from '@/hooks/useGuestUpdateNotice';
 import { useTerminalSessionKeepalive } from '@/hooks/useTerminalSessionKeepalive';
 import { useDeviceInfo } from '@/lib/device';
-import { useSessionTabLayout } from './useSessionTabLayout';
+import { useSessionTabLayout, WebHeaderHostContext } from './useSessionTabLayout';
 import { SessionTabDock } from './SessionTabDock';
 import { WorkspaceFrame } from './WorkspaceFrame';
 import { cn } from '@/lib/utils';
@@ -179,6 +179,9 @@ export const MainLayout: React.FC = () => {
     const wide = breakpoint === 'lg' || breakpoint === 'xl' || breakpoint === '2xl';
     const vertical = tabs.available && tabs.value === 'vertical' && wide && !isMobile && !isSurfacePageOpen;
     const railWidth = vertical ? 48 : 0;
+    const hideHeader = vertical && tabs.hideHeader;
+    const [actionsHost, setActionsHost] = React.useState<HTMLDivElement | null>(null);
+    const [fallbackHost, setFallbackHost] = React.useState<HTMLDivElement | null>(null);
 
     useUpdatePolling();
     useGuestUpdateNotice();
@@ -194,6 +197,7 @@ export const MainLayout: React.FC = () => {
     return (
         <DiagnosticDialogAvailableContext.Provider value><DiffWorkerProvider>
             <ProjectActionsProvider>
+            <WebHeaderHostContext.Provider value={hideHeader ? setActionsHost : null}>
             <WorkspaceFrame>
                 <OnDemand needed={isCommandPaletteOpen} load={loadCommandPalette} onFailure={() => useUIStore.getState().setCommandPaletteOpen(false)} />
                 <OnDemand needed={isFileContentSearchOpen} load={loadFileContentSearchPalette} onFailure={() => useUIStore.getState().setFileContentSearchOpen(false)} />
@@ -213,11 +217,12 @@ export const MainLayout: React.FC = () => {
                     </>
                 ) : null}
 
+                {hideHeader && <div className="app-region-drag" data-web-drag-edge="" aria-hidden="true" />}
                 <TitlebarLeftControls railWidth={railWidth} />
-                <div className="oc-workspace flex flex-1 overflow-hidden" data-vertical-tabs={vertical || undefined} data-page-scroll-lock="true">
+                <div className="oc-workspace flex flex-1 overflow-hidden" data-vertical-tabs={vertical || undefined} data-header-hidden={hideHeader || undefined} data-page-scroll-lock="true">
                     <LeftSidebar isMobile={isMobile} railWidth={railWidth} setHost={setTabsHost} />
                     <div className="relative flex flex-1 min-w-0 flex-col overflow-y-clip" data-chat-column="" data-page-scroll-lock="true">
-                        <Header tabsHost={vertical ? tabsHost ?? 'mounting' : null} railWidth={railWidth} />
+                        <Header tabsHost={vertical ? tabsHost ?? 'mounting' : null} railWidth={railWidth} actionsHost={hideHeader ? actionsHost ?? fallbackHost : null} />
                         <div className={cn('relative flex flex-1 min-h-0 overflow-y-clip', railAtBottom && 'flex-col')} data-page-scroll-lock="true">
                             <div className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-y-clip" data-page-scroll-lock="true">
                                 <div className="relative flex flex-1 min-h-0 overflow-y-clip" data-page-scroll-lock="true" data-workspace-row="true">
@@ -252,6 +257,7 @@ export const MainLayout: React.FC = () => {
                                                     }} /></ErrorBoundary>
                                             </div>}
                                         </main>
+                                        {hideHeader && !actionsHost && <div ref={setFallbackHost} data-header-fallback="" className="app-region-no-drag absolute inset-e-2 top-2 z-20 flex items-center gap-1 rounded-lg bg-background px-1 shadow-sm" />}
                                         <div ref={setWorkStatusHost} className={isSurfacePageOpen ? 'hidden' : 'oc-status-host contents'} />
                                         </div>
                                         {contextPanelDetached ? null : <ContextPanel zone="bottom" />}
@@ -285,6 +291,7 @@ export const MainLayout: React.FC = () => {
                     <React.Suspense fallback={null}><MotionTuningPanel /></React.Suspense>
                 ) : null}
             </WorkspaceFrame>
+            </WebHeaderHostContext.Provider>
             </ProjectActionsProvider>
         </DiffWorkerProvider></DiagnosticDialogAvailableContext.Provider>
     );

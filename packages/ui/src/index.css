@@ -965,6 +965,57 @@ svg.animate-spin {
   -webkit-app-region: no-drag;
 }
 
+:root {
+  --oc-web-top-space: 8px;
+}
+.oc-workspace[data-header-hidden] > [data-chat-column] {
+  padding-top: var(--oc-web-top-space);
+}
+:root[data-window-controls-overlay]:dir(ltr) {
+  --oc-sidebar-safe-top: var(--oc-wco-left-height);
+}
+:root[data-window-controls-overlay]:dir(rtl) {
+  --oc-sidebar-safe-top: var(--oc-wco-right-height);
+}
+:root[data-window-controls-overlay] .oc-workspace[data-vertical-tabs] > [data-left-sidebar] {
+  padding-top: var(--oc-sidebar-safe-top);
+  --oc-titlebar-start-inset: 0.75rem;
+}
+:root[data-window-controls-overlay] [data-titlebar-left-controls]:has(+ [data-vertical-tabs]) {
+  top: var(--oc-sidebar-safe-top);
+  --oc-titlebar-start-inset: 0.75rem;
+}
+[data-web-drag-edge] {
+  display: none;
+}
+:root[data-window-controls-overlay] {
+  --oc-native-title-height: max(8px, var(--oc-wco-titlebar-height), env(titlebar-area-height, 0px));
+  --oc-web-top-space: var(--oc-native-title-height);
+}
+:is(:root[data-window-controls-overlay='right']:dir(ltr), :root[data-window-controls-overlay='left']:dir(rtl))
+  .main-content-safe-area:has(> .oc-workspace[data-header-hidden] .oc-status-column [data-work-status-tools]):has([data-rail-dock]):not(:has([data-context-zone='right'][data-context-panel-open='true'])) {
+  --oc-web-top-space: 8px;
+  --oc-header-corner-offset: calc(var(--oc-native-title-height) - 8px);
+}
+.oc-workspace[data-header-hidden] :is(.oc-status-column, [data-page-scroll-lock]:has(> [data-rail-dock='right'])) {
+  margin-top: var(--oc-header-corner-offset, 0px);
+}
+:root[data-window-controls-overlay] [data-web-drag-edge] {
+  display: block;
+  position: fixed;
+  z-index: 31;
+  top: 0;
+  left: var(--oc-wco-left-inset);
+  right: var(--oc-wco-right-inset);
+  height: 8px;
+}
+[data-work-status-tools] button, [data-header-fallback] button {
+  -webkit-app-region: no-drag;
+}
+.oc-workspace[data-header-hidden] {
+  --oc-peek-drag-inset: 8px;
+}
+
 /* Custom scrollbar styles */
 *::-webkit-scrollbar {
   width: 10px !important;
@@ -3168,6 +3219,8 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
   -webkit-app-region: no-drag;
 }
 [data-session-rail][data-sidebar-peek] {
+  height: 100dvh;
+  padding-top: var(--oc-sidebar-safe-top, 0px);
   clip-path: inset(-24px);
   transition-property: clip-path, background-color, box-shadow;
   transition-duration: var(--oc-rail-duration);

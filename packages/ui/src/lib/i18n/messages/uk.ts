@@ -859,6 +859,8 @@ export const dict: Record<I18nKey, string> = {
   "header.sessionTabs.stripAria": "Відкриті сесії",
   "header.sessionTabs.off": "Вимкнено",
   "header.sessionTabs.vertical": "Вертикальні",
+  "header.sessionTabs.hideHeader": "Приховувати заголовок чату з вертикальними вкладками",
+  "header.sessionTabs.restoreHeader": "Показати заголовок чату",
   "header.sessionTabs.open": "Відкриті вкладки",
   "header.sessionTabs.horizontal": "Горизонтальні",
   "header.sessionTabs.collapse": "Згорнути вкладки",

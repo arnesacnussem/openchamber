@@ -680,6 +680,8 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.stripAria': 'Otwarte sesje',
   'header.sessionTabs.off': 'Wyłączone',
   'header.sessionTabs.vertical': 'Pionowe',
+  'header.sessionTabs.hideHeader': 'Ukryj nagłówek czatu przy pionowych kartach',
+  'header.sessionTabs.restoreHeader': 'Pokaż nagłówek czatu',
   'header.sessionTabs.open': 'Otwarte karty',
   'header.sessionTabs.horizontal': 'Poziome',
   'header.sessionTabs.collapse': 'Zwiń karty',

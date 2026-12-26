@@ -727,6 +727,8 @@ export const dict = {
   'header.sessionTabs.stripAria': 'הפעלות פתוחות',
   'header.sessionTabs.off': 'כבוי',
   'header.sessionTabs.vertical': 'אנכיות',
+  'header.sessionTabs.hideHeader': 'הסתרת הכותרת העליונה של הצ׳אט בשימוש בלשוניות אנכיות',
+  'header.sessionTabs.restoreHeader': 'הצגת הכותרת העליונה של הצ׳אט',
   'header.sessionTabs.open': 'לשוניות פתוחות',
   'header.sessionTabs.horizontal': 'אופקיות',
   'header.sessionTabs.collapse': 'כיווץ לשוניות',
