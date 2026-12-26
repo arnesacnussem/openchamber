@@ -91,6 +91,9 @@ export function SessionSidebarRows({
     const size = measureElement(element, entry, instance);
     const index = instance.indexFromElement(element);
     const row = rows[index];
+    if (row && size === 0 && !element.getClientRects().length) {
+      return instance.measurementsCache[index]?.size || estimateSize(index);
+    }
     if (row) {
       const spacing = sectionSpacingAfter(row, rows[index + 1]);
       const gap = spacing ? Number.parseFloat(getComputedStyle(element).paddingBottom) || 0 : 0;
@@ -98,7 +101,7 @@ export function SessionSidebarRows({
       measuredHeightByKeyRef.current.set(sessionSidebarRowSizeKey(row), size - gap);
     }
     return size;
-  }, [rows]);
+  }, [estimateSize, rows]);
   const getItemKey = React.useCallback((index: number) => {
     const row = rows[index];
     return row ? sessionSidebarRowVirtualKey(row, rows[index + 1]) : index;

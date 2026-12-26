@@ -122,6 +122,19 @@ describe('SessionSidebarRows header motion', () => {
     await dom.happyDOM.close();
   });
 
+  test('rows measured without a layout box keep distinct virtual starts', async () => {
+    Object.defineProperties(dom.HTMLElement.prototype, {
+      offsetHeight: { configurable: true, get(this: HTMLElement) { return this === scroller ? VIEWPORT : 0; } },
+      getClientRects: { configurable: true, value: () => [] },
+    });
+    await render(OPEN);
+    const starts = [...scroller.querySelectorAll<HTMLElement>('[data-sidebar-virtual-start]')]
+      .map((row) => Number(row.dataset.sidebarVirtualStart));
+    expect(starts.length).toBeGreaterThan(2);
+    expect(starts[0]).toBe(0);
+    expect(starts.every((value, index) => index === 0 || value > starts[index - 1])).toBe(true);
+  });
+
   test('a toggle on a still list prepares no rows past the viewport', async () => {
     await toggle(OPEN, CLOSED);
     expect(scroller.querySelectorAll('[data-sidebar-ghost]')).toHaveLength(VIEWPORT / ROW);
