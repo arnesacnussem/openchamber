@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { panelFrameLoop } from '@/lib/motion/panelSpring';
+import { useSidebarSpring } from '@/hooks/useSidebarSpring';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Window } from 'happy-dom';
@@ -7,6 +9,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useUIStore } from '@/stores/useUIStore';
 import { Sidebar } from './Sidebar';
 import { TitlebarLeftControls } from './TitlebarLeftControls';
+import { SidebarTopBar } from './SidebarTopBar';
 
 let browser: Window;
 let root: Root;
@@ -50,17 +53,71 @@ afterEach(async () => {
   }
 });
 
-async function renderControls() {
+async function renderControls(railWidth = 0) {
   await act(async () => root.render(
     <I18nProvider>
       <TooltipProvider>
-        <TitlebarLeftControls />
+        <TitlebarLeftControls railWidth={railWidth} />
       </TooltipProvider>
     </I18nProvider>,
   ));
 }
 
 describe('TitlebarLeftControls', () => {
+  test('the tab peek opens the command palette and settings without pinning the workspace', async () => {
+    const previous = useUIStore.getState();
+    const render = async (peeking: boolean) => act(async () => root.render(
+      <I18nProvider><TooltipProvider><SidebarTopBar actionsSlotRef={null} hideActions peeking={peeking} /></TooltipProvider></I18nProvider>,
+    ));
+    try {
+      useUIStore.setState({ isSidebarOpen: false, isCommandPaletteOpen: false, isSettingsDialogOpen: false });
+      await render(false);
+      expect(document.querySelector('[data-rail-shortcuts]')).toBeNull();
+      await render(true);
+      const [search, settings] = document.querySelectorAll<HTMLButtonElement>('[data-rail-shortcuts] button');
+      await act(async () => search.click());
+      expect(useUIStore.getState().isCommandPaletteOpen).toBe(true);
+      await act(async () => useUIStore.getState().setCommandPaletteOpen(false));
+      await act(async () => settings.click());
+      expect(useUIStore.getState().isSettingsDialogOpen).toBe(true);
+      expect(useUIStore.getState().isSidebarOpen).toBe(false);
+    } finally {
+      await act(async () => useUIStore.setState(previous));
+    }
+  });
+  for (const width of [0, 48]) test(`a closing sidebar lands at the latest ${width}px rail width`, async () => {
+    let frame: (dt: number) => boolean = () => false;
+    const loop = spyOn(panelFrameLoop, 'add').mockImplementation((job) => { frame = job; return () => {}; });
+    function Panel({ open, rail }: { open: boolean; rail: number }) {
+      const sidebarRef = React.useRef<HTMLDivElement>(null);
+      const asideRef = React.useRef<HTMLElement>(null);
+      useSidebarSpring({ sidebarRef, asideRef, openWidth: 280, closedWidth: rail, isOpen: open,
+        isMobile: false, isResizing: false, peeking: false, layoutAnimationMs: 180, onSettledClosed: () => {} });
+      return <div ref={sidebarRef} data-left-sidebar=""><aside ref={asideRef} /></div>;
+    }
+    try {
+      await act(async () => root.render(<Panel open rail={48 - width} />));
+      await act(async () => root.render(<Panel open={false} rail={48 - width} />));
+      expect(frame(0.016)).toBe(true);
+      await act(async () => root.render(<Panel open={false} rail={width} />));
+      for (let i = 0; i < 100 && frame(0.016); i++) { /* step until rest */ }
+      expect(document.querySelector<HTMLElement>('[data-left-sidebar]')?.style.width).toBe(`${width}px`);
+    } finally { loop.mockRestore(); }
+  });
+  test('uses the tab rail width only while the vertical sidebar is closed', async () => {
+    useUIStore.getState().setSidebarOpen(false);
+    await renderControls(48);
+    const overlay = document.querySelector<HTMLElement>('[data-titlebar-left-controls]');
+    expect(overlay?.style.width).toBe('48px');
+    const inset = overlay?.style.paddingInlineStart;
+    await act(async () => useUIStore.getState().setSidebarOpen(true));
+    expect(overlay?.style.width).toBe('');
+    expect(overlay?.style.paddingInlineStart).toBe(inset);
+    await act(async () => useUIStore.getState().setSidebarOpen(false));
+    await renderControls();
+    expect(overlay?.style.width).toBe('');
+  });
+
   test('caps the overlay to the sidebar width when the sidebar is open', async () => {
     useUIStore.getState().setSidebarOpen(true);
     await renderControls();

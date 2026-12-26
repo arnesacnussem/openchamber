@@ -1,4 +1,10 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
+import { SessionTabGlyph } from './SessionTabGlyph';
+import { MachineIcon } from '@/components/icon/MachineIcon';
+import { nodeIdOfLocation } from '@/lib/locations/location';
+import { SessionTabTooltip } from './SessionTabTooltip';
+import { useVerticalTabMotion, useVerticalTabScroll } from '@/hooks/useVerticalTabMotion';
 import { TooltipLabelWithShortcut } from '@/components/ui/action-toolbar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { scrollTabsWithWheel } from '@/components/ui/tab-strip-wheel';
@@ -20,6 +26,7 @@ import {
 import {
   SortableContext,
   horizontalListSortingStrategy,
+  verticalListSortingStrategy,
   rectSortingStrategy,
   useSortable,
 } from '@dnd-kit/sortable';
@@ -56,6 +63,7 @@ import { SessionProjectIcon } from './SessionProjectIcon';
 import { SESSION_TAB_EDGE_FADE_PX, sessionTabRevealDelta } from './sessionTabReveal';
 
 const restrictToXAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
+const restrictToYAxis: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
 type SessionTab = { id: string; session: Session };
 
@@ -85,6 +93,7 @@ const PendingRequestMark: React.FC<{ kind: 'permission' | 'form' }> = ({ kind })
 const SessionTabItem: React.FC<{
   tab: SessionTab;
   tabNumber: number;
+  vertical: boolean;
   isActive: boolean;
   isPreview: boolean;
   suppressControls: boolean;
@@ -96,7 +105,7 @@ const SessionTabItem: React.FC<{
   onMenuOpenChangeComplete?: (open: boolean) => void;
   menuReturnsFocus?: () => boolean;
   children?: React.ReactNode;
-}> = ({ tab, tabNumber, isActive, isPreview, suppressControls, onSelect, onPin, onClose, renderMenu, closeOtherTabs, onMenuOpenChangeComplete, menuReturnsFocus, children }) => {
+}> = ({ tab, tabNumber, vertical, isActive, isPreview, suppressControls, onSelect, onPin, onClose, renderMenu, closeOtherTabs, onMenuOpenChangeComplete, menuReturnsFocus, children }) => {
   const { t } = useI18n();
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
   const tabPrefix = getEffectiveShortcutPrefix('switch_session_tab', shortcutOverrides);
@@ -108,7 +117,8 @@ const SessionTabItem: React.FC<{
 
   const title = tab.session.title?.trim() || t('sessions.sidebar.session.untitled');
 
-  const isAiRenaming = useIsSessionAiRenamePending(tab.id, resolveGlobalSessionDirectory(tab.session));
+  const directory = resolveGlobalSessionDirectory(tab.session);
+  const isAiRenaming = useIsSessionAiRenamePending(tab.id, directory);
   const turnActivity = useSessionTurnActivity(tab.id);
   const isStreaming = turnActivity !== null;
   const isFailed = !isStreaming && tab.session.outcome === 'failed';
@@ -125,6 +135,12 @@ const SessionTabItem: React.FC<{
   const markedUnread = useSessionMarkedUnread(tab.id);
   const showUnread = isUnread && (!isActive || markedUnread) && !isStreaming;
   const showDot = isStreaming || isFailed || showUnread;
+  const machine = vertical && !isAiRenaming && !pendingRequest && !showDot ? nodeIdOfLocation(directory) : null;
+  const glyphLabel = !vertical ? undefined : pendingRequest === 'permission'
+    ? t('sessions.sidebar.session.status.permissionRequired')
+    : pendingRequest === 'form' ? t('sessions.sidebar.session.status.questionPending')
+      : turnActivity === 'running' ? t('sessions.sidebar.session.status.active')
+        : machine ? t('sessions.sidebar.group.machine') : undefined;
   const leadAvatar = getLeadAvatar(tab.session);
 
   const menuArgs: SessionTabMenuArgs = {
@@ -140,7 +156,7 @@ const SessionTabItem: React.FC<{
     <div
       ref={setNodeRef}
       style={{ transform: DndCSS.Translate.toString(transform), transition }}
-      className={cn('app-region-no-drag session-tab-slot flex h-7 w-44 shrink-0 touch-none', isDragging && 'z-10 opacity-60')}
+      className={cn('app-region-no-drag session-tab-slot flex shrink-0', vertical ? 'h-8 w-full touch-pan-y' : 'h-7 w-44 touch-none', isDragging && 'z-10 opacity-60')}
       data-active={isActive ? 'true' : 'false'}
       data-session-tab={tab.id}
       {...(isActive ? { 'data-active-session-tab': true } : {})}
@@ -152,21 +168,21 @@ const SessionTabItem: React.FC<{
         onOpenChange={setContextMenuOpen}
         onOpenChangeComplete={(open) => onMenuOpenChangeComplete?.(open)}
       >
-        <Tooltip>
-        <TooltipTrigger asChild>
+        <SessionTabTooltip vertical={vertical} session={tab.session} title={title} shortcut={tabShortcut}>
         <ContextMenu.Trigger
               render={(triggerProps) => (
                 <div
                   {...triggerProps}
                   role="tab"
                   aria-selected={isActive}
+                  aria-label={vertical ? title : undefined}
+                  aria-description={vertical && isAiRenaming ? [glyphLabel, t('sessions.aiRename.generating')].filter(Boolean).join('. ') : glyphLabel}
                   tabIndex={isActive ? undefined : 0}
                   onClick={(event) => {
                     if (event.altKey) {
                       toggleSessionRead(tab.id, isUnread, t);
                       return;
                     }
-                    const directory = resolveGlobalSessionDirectory(tab.session);
                     if (event.shiftKey && directory && !isVSCodeRuntime()) {
                       openSessionInSidePanel(tab.id, directory, title);
                       return;
@@ -175,7 +191,7 @@ const SessionTabItem: React.FC<{
                   }}
                   onDoubleClick={isPreview ? () => onPin(tab.id) : undefined}
                   onKeyDown={isActive ? undefined : (event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
+                    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
                       event.preventDefault();
                       onSelect(tab);
                     }
@@ -188,27 +204,29 @@ const SessionTabItem: React.FC<{
                   }}
                   className={cn(
                     'session-tab group/session-tab relative flex h-7 w-full min-w-0 select-none items-center rounded-md px-2',
+                    vertical && 'h-8 pe-7 ps-1',
                     isActive
                       ? 'bg-interactive-selection text-interactive-selection-foreground'
                       : 'cursor-pointer text-muted-foreground hover:bg-interactive-hover hover:text-foreground',
                   )}
                 >
                   <div className="flex min-w-0 flex-1 items-center">
-                    <span className="relative me-1.5 inline-flex size-3.5 shrink-0 items-center justify-center">
+                    <span data-rail-icon="" className={cn('me-1.5 inline-flex shrink-0 items-center justify-center', vertical ? 'size-6' : 'relative size-3.5')}>
                       <SessionProjectIcon
-                        directory={resolveGlobalSessionDirectory(tab.session)}
+                        directory={directory}
                         projectID={tab.session.projectID || null}
-                        className={cn(!suppressControls && 'group-hover/session-tab:opacity-0 group-has-[:focus-visible]/session-tab:opacity-0')}
+                        fallback={vertical ? <SessionTabGlyph id={tab.id} selected={isActive} /> : undefined}
+                        className={vertical ? 'h-4 w-4' : cn(!suppressControls && 'group-hover/session-tab:opacity-0 group-has-[:focus-visible]/session-tab:opacity-0')}
                       />
                       {!suppressControls ? (
                         <Tooltip>
-                        <TooltipTrigger asChild>
+                        <TooltipTrigger asChild disabled={vertical}>
                         <button
                           type="button"
                           aria-label={t('header.sessionTabs.closeTab')}
                           onClick={(event) => { event.stopPropagation(); onClose(tab.id); }}
                           onPointerDown={(event) => event.stopPropagation()}
-                          className="absolute inset-0 flex items-center justify-center rounded text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover/session-tab:opacity-100"
+                          className={cn('absolute flex items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:opacity-100 group-hover/session-tab:opacity-100', vertical ? 'end-1 size-5 hover:bg-interactive-hover' : 'inset-0', (!vertical || !isActive) && 'opacity-0')}
                         >
                           <Icon name="close" className="size-3.5" />
                         </button>
@@ -218,7 +236,7 @@ const SessionTabItem: React.FC<{
                       ) : null}
                     </span>
                     {leadAvatar ? (
-                      <LeadAvatarIcon sessionId={tab.id} avatar={leadAvatar} className="me-1 size-3 shrink-0" role="img" aria-hidden={false} aria-label={t('sessions.sidebar.session.leadMark')} />
+                      <LeadAvatarIcon sessionId={tab.id} avatar={leadAvatar} className="session-tab-lead me-1 size-3 shrink-0" role="img" aria-hidden={false} aria-label={t('sessions.sidebar.session.leadMark')} />
                     ) : null}
                     <div
                       className={cn(
@@ -233,20 +251,23 @@ const SessionTabItem: React.FC<{
                         </div>
                       )}
                     </div>
+                    <span className="session-tab-state contents">
                     {isAiRenaming ? (
                       <Icon name="loader-4" className="ms-1.5 size-3 shrink-0 animate-spin text-primary" aria-label={t('sessions.aiRename.generating')} />
-                    ) : pendingRequest ? (
+                    ) : null}
+                    {isAiRenaming && !vertical ? null : pendingRequest ? (
                       <PendingRequestMark kind={pendingRequest} />
                     ) : showDot ? (
                       <SessionActivityIndicator state={turnActivity ?? (isFailed ? 'failed' : 'unread')} className="ms-1.5 shrink-0" />
+                    ) : machine ? (
+                      <MachineIcon nodeId={machine} className="size-3 text-muted-foreground" role="img" aria-hidden={false} aria-label={glyphLabel} />
                     ) : null}
+                    </span>
                   </div>
                 </div>
               )}
         />
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}><TooltipLabelWithShortcut label={title} shortcut={tabShortcut} /></TooltipContent>
-        </Tooltip>
+        </SessionTabTooltip>
         <ContextMenuContent finalFocus={() => menuReturnsFocus?.() ?? true} className="min-w-[190px]">
           {renderMenu(menuArgs)}
         </ContextMenuContent>
@@ -255,14 +276,31 @@ const SessionTabItem: React.FC<{
   );
 };
 
-export const SessionTabsStrip: React.FC<{
+type StripProps = {
+  host?: HTMLElement | 'mounting' | null;
+  title?: string;
+  orientation?: 'horizontal' | 'vertical';
+  compact?: boolean;
   renderMenu: (args: SessionTabMenuArgs) => React.ReactNode;
   onMenuOpenChangeComplete?: (open: boolean) => void;
   suppressActiveTabControls?: boolean;
   menuReturnsFocus?: () => boolean;
   children: React.ReactNode;
-}> = ({ renderMenu, onMenuOpenChangeComplete, suppressActiveTabControls = false, menuReturnsFocus, children }) => {
+};
+
+export function SessionTabsStrip({ host, title, ...props }: StripProps) {
+  if (host === 'mounting') return null;
+  const strip = <TabList {...props} orientation={host ? 'vertical' : props.orientation} />;
+  return host ? <>
+    <span dir="auto" className="oc-truncate min-w-0 max-w-full typography-ui-label text-foreground">{title}</span>
+    {createPortal(strip, host)}
+  </> : strip;
+}
+
+const TabList = ({ orientation = 'horizontal', compact, renderMenu, onMenuOpenChangeComplete, suppressActiveTabControls = false, menuReturnsFocus, children }: StripProps) => {
   const { t, direction } = useI18n();
+  const vertical = orientation === 'vertical';
+  const rail = vertical && compact;
   // external: https://docs.dndkit.com/presets/sortable/sortable-strategies RTL uses rectangle sorting because horizontal-list sorting assumes later items are farther right.
   const isRtl = direction === 'rtl';
   const tabIds = useSessionTabsStore((state) => state.tabIds);
@@ -333,21 +371,15 @@ export const SessionTabsStrip: React.FC<{
     closeSessionTabAndActivateNeighbour(id);
   }, []);
 
-  const showDraftTab = !currentSessionId && draftOpen;
+  const draftSelected = !currentSessionId && draftOpen;
+  const showDraftTab = !vertical && draftSelected;
   const draftFirstLine = useSessionDraftsStore((state) => {
     if (!showDraftTab || !workDraftId) return '';
     const text = state.drafts.find((draft) => draft.id === workDraftId)?.text ?? '';
     return text.split(/\r?\n/).find((line) => line.trim())?.trim() ?? '';
   });
 
-  const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
-  const openNewSessionHere = React.useCallback(() => {
-    const { currentSessionId: openId, newSessionDraft, openNewSessionDraft } = useSessionUIStore.getState();
-    const directory = openId ? useDirectoryStore.getState().currentDirectory : newSessionDraft.directoryOverride;
-    openNewSessionDraft(directory ? { directoryOverride: directory } : undefined);
-  }, []);
-
-  const hasClosableTab = tabs.some((tab) => tab.id === currentSessionId) || (showDraftTab && tabs.length > 0);
+  const hasClosableTab = tabs.some((tab) => tab.id === currentSessionId) || (draftSelected && tabs.length > 0);
   React.useEffect(() => {
     if (!hasClosableTab) return;
     return registerCloseTabTarget(() => {
@@ -378,6 +410,7 @@ export const SessionTabsStrip: React.FC<{
   }, [reorderTabs]);
 
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  useVerticalTabScroll(scrollRef, Boolean(rail), vertical && draftSelected, workDraftId);
   const [edges, setEdges] = React.useState({ left: false, right: false });
   const updateEdges = React.useCallback(() => {
     const node = scrollRef.current;
@@ -398,23 +431,28 @@ export const SessionTabsStrip: React.FC<{
     }
   }, []);
   React.useEffect(() => {
+    if (vertical) return;
     updateEdges();
     const node = scrollRef.current;
     if (!node || !globalThis.ResizeObserver) return;
     const observer = new ResizeObserver(updateEdges);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [updateEdges, tabIds, tabs.length, showDraftTab, currentSessionId]);
+  }, [vertical, updateEdges, tabIds, tabs.length, showDraftTab, currentSessionId]);
 
   React.useEffect(() => {
     const node = scrollRef.current;
     const tab = node?.querySelector<HTMLElement>('[data-active-session-tab]');
     if (!node || !tab) return;
+    if (vertical) {
+      tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      return;
+    }
     const delta = sessionTabRevealDelta(node.getBoundingClientRect(), tab.getBoundingClientRect());
     if (delta === 0) return;
     node.scrollLeft += delta;
     updateEdges();
-  }, [currentSessionId, updateEdges]);
+  }, [currentSessionId, updateEdges, vertical, showDraftTab, tabs.length, suppressActiveTabControls]);
 
   const maskImage = edges.left && edges.right
     ? `linear-gradient(to right, transparent, black ${SESSION_TAB_EDGE_FADE_PX}px, black calc(100% - ${SESSION_TAB_EDGE_FADE_PX}px), transparent)`
@@ -425,30 +463,64 @@ export const SessionTabsStrip: React.FC<{
         : undefined;
 
   const tabIdsInOrder = React.useMemo(() => tabs.map((tab) => tab.id), [tabs]);
+  useVerticalTabMotion(scrollRef, tabIdsInOrder, vertical);
+  const tabContentRef = React.useCallback((node: HTMLDivElement | null) => {
+    const group = node?.closest<HTMLElement>('[data-tabs-section], [data-rail-tabs]');
+    const viewport = node?.parentElement;
+    if (!node || !group || !viewport) return;
+    const observer = new ResizeObserver(([entry]) => group.style.setProperty('--oc-tab-list-height', `${entry.contentRect.height}px`));
+    observer.observe(node);
+    let previousHeight = 0;
+    const resize = new ResizeObserver(() => {
+      const height = viewport.clientHeight;
+      const before = previousHeight;
+      previousHeight = height;
+      if (!height || height >= before || group.dataset.tabsSection !== 'split') return;
+      const selected = node.querySelector<HTMLElement>('[data-active-session-tab]');
+      if (!selected) return;
+      const bottom = selected.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top;
+      const pushedOutOfView = bottom > height && bottom <= before + 1;
+      if (pushedOutOfView) viewport.scrollTop += bottom - height;
+    });
+    resize.observe(viewport);
+    const retainScroll = () => {
+      if (group.hasAttribute('data-tabs-section') || viewport.scrollTop < parseFloat(viewport.style.getPropertyValue('--oc-retained-scroll'))) {
+        viewport.style.setProperty('--oc-retained-scroll', `${viewport.scrollTop}px`);
+      }
+    };
+    viewport.addEventListener('scroll', retainScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      resize.disconnect();
+      viewport.removeEventListener('scroll', retainScroll);
+    };
+  }, []);
 
   const showPendingTab = Boolean(currentSessionId) && !tabs.some((tab) => tab.id === currentSessionId);
 
   return (
-    <div className="flex h-full min-w-0 flex-1 items-center" role="tablist" aria-label={t('header.sessionTabs.stripAria')}>
+    <div className={vertical ? 'flex min-h-0 w-full flex-col gap-1 px-1' : 'flex h-full min-w-0 flex-1 items-center'} role="tablist" aria-orientation={orientation} aria-label={t('header.sessionTabs.stripAria')}>
       <div
         ref={scrollRef}
-        onScroll={updateEdges}
-        onWheel={scrollTabsWithWheel}
-        className="session-tabs-scroll flex min-w-0 flex-initial items-center gap-1.5 overflow-x-auto overscroll-x-contain"
-        style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
-        data-tabs-overflow={edges.left || edges.right ? '' : undefined}
+        onScroll={vertical ? undefined : updateEdges}
+        onWheel={vertical ? undefined : scrollTabsWithWheel}
+        className={vertical ? 'session-tabs-vertical min-h-0 w-full overflow-x-hidden overflow-y-auto overscroll-y-contain' : 'session-tabs-scroll flex min-w-0 flex-initial items-center gap-1.5 overflow-x-auto overscroll-x-contain'}
+        style={!vertical && maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
+        data-tabs-overflow={!vertical && (edges.left || edges.right) ? '' : undefined}
       >
-        <div role="presentation" className="flex h-full w-max flex-none items-center gap-1.5 overflow-clip">
+        {rail && <div data-rail-add="" className="flex h-8 items-center"><NewSessionTabButton rail vertical /></div>}
+        <div ref={vertical ? tabContentRef : undefined} role="presentation" className={vertical ? 'flex flex-col gap-1 overflow-clip' : 'flex h-full w-max flex-none items-center gap-1.5 overflow-clip'}>
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
-            modifiers={[restrictToXAxis]}
+            modifiers={[vertical ? restrictToYAxis : restrictToXAxis]}
             onDragEnd={handleDragEnd}
           >
-            <SortableContext items={tabIdsInOrder} strategy={isRtl ? rectSortingStrategy : horizontalListSortingStrategy}>
+            <SortableContext items={tabIdsInOrder} strategy={vertical ? verticalListSortingStrategy : isRtl ? rectSortingStrategy : horizontalListSortingStrategy}>
               {tabs.map((tab, index) => (
                 <SessionTabItem
                   tabNumber={index + 1}
+                  vertical={vertical}
                   key={tab.id}
                   tab={tab}
                   isActive={tab.id === currentSessionId}
@@ -471,11 +543,12 @@ export const SessionTabsStrip: React.FC<{
             <div
               role="tab"
               aria-selected
-              className="app-region-no-drag session-tab-slot flex h-7 w-44 shrink-0 items-center rounded-md bg-interactive-selection px-2 text-interactive-selection-foreground"
+              aria-label={vertical ? draftFirstLine || t('sessions.switcher.draftTitle') : undefined}
+              className={cn('app-region-no-drag session-tab-slot flex shrink-0 items-center rounded-md bg-interactive-selection px-2 text-interactive-selection-foreground', vertical ? 'h-8 w-full' : 'h-7 w-44')}
               data-active="true"
               data-active-session-tab
             >
-              <Icon name="edit" className="me-1.5 size-3.5 shrink-0" />
+              <Icon name="edit" className={cn('me-1.5 shrink-0', vertical ? 'size-4' : 'size-3.5')} />
               <div className="session-tab-title min-w-0 flex-1 overflow-hidden whitespace-nowrap italic">
                 <span dir="auto" className="block max-w-full oc-ui-start-align text-[0.8125rem] font-medium leading-4">
                   {draftFirstLine || t('sessions.switcher.draftTitle')}
@@ -487,7 +560,7 @@ export const SessionTabsStrip: React.FC<{
             <div
               role="tab"
               aria-selected
-              className="app-region-no-drag session-tab-slot flex h-7 w-44 shrink-0 items-center rounded-md bg-interactive-selection px-2"
+              className={cn('app-region-no-drag session-tab-slot flex shrink-0 items-center rounded-md bg-interactive-selection px-2', vertical ? 'h-8 w-full' : 'h-7 w-44')}
               data-active="true"
             >
               <div className="min-w-0 flex-1 overflow-hidden whitespace-nowrap">{children}</div>
@@ -495,21 +568,30 @@ export const SessionTabsStrip: React.FC<{
           ) : null}
         </div>
       </div>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            onClick={openNewSessionHere}
-            aria-label={t('sessions.sidebar.header.actions.newSession')}
-            className="app-region-no-drag ms-1 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Icon name="add" className="size-4" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}>
-          <TooltipLabelWithShortcut label={t('sessions.sidebar.header.actions.newSession')} shortcut={formatShortcutForDisplay(getEffectiveShortcutCombo('new_chat', shortcutOverrides), '')} />
-        </TooltipContent>
-      </Tooltip>
+      {!vertical && <NewSessionTabButton />}
     </div>
   );
 };
+
+export function NewSessionTabButton({ rail = false, vertical = false }: { rail?: boolean; vertical?: boolean }) {
+  const { t } = useI18n();
+  const selected = useSessionUIStore((state) => vertical && !state.currentSessionId && state.newSessionDraft.open);
+  const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
+  const label = t('sessions.sidebar.header.actions.newSession');
+  const openNewSessionHere = () => {
+    if (selected) return;
+    const { currentSessionId, newSessionDraft, openNewSessionDraft } = useSessionUIStore.getState();
+    const directory = currentSessionId ? useDirectoryStore.getState().currentDirectory : newSessionDraft.directoryOverride;
+    openNewSessionDraft(directory ? { directoryOverride: directory } : undefined);
+  };
+  return <Tooltip>
+    <TooltipTrigger asChild>
+      <button type="button" onClick={openNewSessionHere} aria-label={label} aria-pressed={vertical ? selected : undefined} data-session-add=""
+        className={cn('app-region-no-drag inline-flex shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', rail ? 'h-8 w-full' : 'ms-1 size-6 justify-center', selected ? 'bg-interactive-selection text-interactive-selection-foreground' : 'text-muted-foreground hover:text-foreground')}>
+        <Icon name="add" className={rail ? 'mx-2 size-4 shrink-0' : 'size-4'} />
+        {rail && <span data-add-label="" className="typography-ui-label truncate">{label}</span>}
+      </button>
+    </TooltipTrigger>
+    <TooltipContent side="bottom" sideOffset={6}><TooltipLabelWithShortcut label={label} shortcut={formatShortcutForDisplay(getEffectiveShortcutCombo('new_chat', shortcutOverrides), '')} /></TooltipContent>
+  </Tooltip>;
+}

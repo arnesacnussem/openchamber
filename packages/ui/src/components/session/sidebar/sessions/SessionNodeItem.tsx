@@ -2,7 +2,6 @@ import React from 'react';
 import { ContextMenu } from '@base-ui/react/context-menu';
 import { ContextMenu as ContextMenuRoot } from '@/components/ui/context-menu';
 import { openContextMenuFromKeyboard } from '@/components/ui/contextMenuKeyboard';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Icon } from '@/components/icon/Icon';
 import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
 import { SessionActivityDuration } from '@/components/session/SessionActivityDuration';
@@ -12,29 +11,25 @@ import { isVSCodeRuntime } from '@/lib/desktop';
 import { isSessionPinned } from '@/lib/sessionPins';
 import { getLeadAvatar } from '@/lib/sessionLead';
 import { getSessionGoal } from '@/lib/sessionGoalMetadata';
-import { getCurrentSessionAssist } from '@/lib/sessionAssistMetadata';
 import { openGuestSurface } from '@/lib/guests/open-surface';
 import { openGuestUrl } from '@/lib/guests/open-url';
 import type { RowGuestMark } from '@/lib/guests/marks';
 import { pluginModeFromId } from '@/lib/surfaces/modes';
 import { resolveEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
-import { getSessionActivityTime } from '@/sync/session-ordering';
 import { streamPerfCount } from '@/stores/utils/streamDebug';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
-import { useUIStore } from '@/stores/useUIStore';
 import { findBlockingRequestTarget, openBlockingRequestTarget } from '@/sync/sync-context';
 import type { BlockingRequestKind } from '@/sync/session-request-hooks';
 import { DraggableSessionRow } from '../folders/sessionFolderDnd';
 import { listedChildren } from '../listedChildren';
 import { isPinnedZoneRowKey, sessionExpansionKey } from '../sessionSidebarRowModel';
-import { formatSessionCompactDateLabel, formatSessionDateLabel } from '../utils';
 import { DirectoryActionIndicator } from './DirectoryActionIndicator';
 import { GuestRowMarks } from './GuestRowMarks';
 import { RowMarkBox, SessionLeadFace, SessionLeadToggle, SessionRowSlot, SessionTreeChevron } from './SessionRowChevrons';
 import { SessionRowActions } from './SessionRowActions';
 import { SessionRowPrBadge } from './SessionRowPrBadge';
 import { SessionRowRename } from './SessionRowRename';
-import { SessionRowTooltipBody } from './SessionRowTooltipBody';
+import { SessionRowDetails, SessionRowTooltip } from './SessionRowTooltip';
 import { RowPlaceSlot, SessionTimelineRowBody } from './SessionTimelineRowBody';
 import { holdSessionRowPosition } from './holdSessionRowPosition';
 import { selectBlockingBadgeSessions } from './sessionNodeItemUtils';
@@ -44,7 +39,6 @@ import { resolveSessionRowActionLayout, resolveSessionRowLines } from './session
 import { DoneHintMark, FolderGoneMark, HubOwnedMark, PendingRequestBadges, PinnedMark, SessionActionSpinner, SessionGoalMark } from './sessionRowMarks';
 import { operatorChildRemoteOwner } from '@/lib/sessionOperatorChild';
 import { sessionDetailedRowPaddingLeft, sessionTreeRowPaddingLeft } from './sessionTreeGeometry';
-import { useScrollDismissedTooltip } from './useScrollDismissedTooltip';
 import { useSessionRowContext } from './useSessionRowContext';
 import { useSessionRowInteractions } from './useSessionRowInteractions';
 import { useSessionRowLiveState } from './useSessionRowLiveState';
@@ -55,7 +49,6 @@ import { useSessionRowWork } from './useSessionRowWork';
 import { useLiveSessionNode } from './useLiveSessionNode';
 import { useShowsOpenHiddenSession } from './useShowsOpenHiddenSession';
 import { useRowPlaceMark } from './rowPlace';
-import { nodeIdOfLocation } from '@/lib/locations/location';
 
 export type { SessionNodeItemProps } from './sessionNodeItemProps';
 
@@ -104,7 +97,6 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     children,
   } = props;
   const isVSCode = React.useMemo(() => isVSCodeRuntime(), []);
-  const rowTooltip = useScrollDismissedTooltip();
   const node = useLiveSessionNode(structuralNode);
   const session = node.session;
   const { isOneLineTimelineRow, isTwoLineRow, isTimelineRow, isZoneRow } = resolveSessionRowLines(renderContext, detailed);
@@ -121,6 +113,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     selectionScopeKey,
     hasFolderMutationAuthority,
   } = useSessionRowPlace({ session, groupDirectory, projectId, ownerProjectId, selectionScopeKey: explicitSelectionScopeKey, folderOwnerKey });
+  const rowContext = useSessionRowContext({ node, projectId, secondaryMeta, renderContext, archivedBucket, isVSCode, sessionDirectory, sessionProjectId, projectRootDirectory });
   const {
     timelineProject,
     tooltipProjectLabel,
@@ -128,11 +121,10 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     branchPlace,
     machineName,
     refLines,
-    branchPrIconColor,
     primaryRef,
     moreRefCount,
     guestMarks,
-  } = useSessionRowContext({ node, projectId, secondaryMeta, renderContext, archivedBucket, isVSCode, sessionDirectory, sessionProjectId, projectRootDirectory });
+  } = rowContext;
 
   const sessionRowKey = rowKey ?? session.id;
   const isEditing = editingId === session.id && editingRowKey === sessionRowKey;
@@ -248,11 +240,6 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
   };
   const isHighlighted = isActive || showsOpenHiddenSession;
   const placeMark = useRowPlaceMark(branchPlace, machineName, sessionDirectory);
-  const sessionRecapEnabled = useUIStore((state) => state.sessionRecapEnabled);
-
-  const sessionTimestamp = getSessionActivityTime(session) || Date.now();
-  const sessionUpdatedLabel = formatSessionDateLabel(sessionTimestamp);
-  const sessionCompactUpdatedLabel = formatSessionCompactDateLabel(sessionTimestamp);
   const goalMark = sessionGoal ? <SessionGoalMark goal={sessionGoal} /> : null;
   const leadAvatar = getLeadAvatar(session);
   const leadFace = leadAvatar ? <SessionLeadFace sessionId={session.id} avatar={leadAvatar} /> : null;
@@ -309,9 +296,6 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     ? <Icon name="error-warning" className="h-4 w-4 text-status-warning" />
     : null;
 
-  const currentRecap = sessionRecapEnabled && !isStreaming
-    ? getCurrentSessionAssist(session)?.recap || null
-    : null;
   const rowBadges = pendingBadgeCount > 0
     ? <PendingRequestBadges hasPermission={hasPendingPermission} hasForm={hasPendingForm} onOpen={badgesOpenRequests ? openPendingRequest : undefined} />
     : null;
@@ -410,8 +394,10 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
           {treeSlot}
           {marksAfterSlot}
           <div className="flex min-w-0 flex-1 items-center">
-            <Tooltip actionsRef={rowTooltip.actionsRef} onOpenChange={rowTooltip.onOpenChange}>
-              <TooltipTrigger asChild closeDelay={0} disabled={isVSCode}>
+            <SessionRowTooltip disabled={isVSCode} content={
+              <SessionRowDetails session={session} context={rowContext} sessionDirectory={sessionDirectory}
+                trackerDirectory={trackerDirectory} isStreaming={isStreaming} />
+            }>
                 <div
                   role="button"
                   tabIndex={0}
@@ -445,28 +431,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
                 >
                   {rowBody}
                 </div>
-              </TooltipTrigger>
-              {!isVSCode ? (
-                <TooltipContent side="right" sideOffset={8} className="max-w-xs text-start">
-                  <SessionRowTooltipBody
-                    sessionTitle={sessionTitle}
-                    updatedLabel={sessionUpdatedLabel}
-                    compactUpdatedLabel={sessionCompactUpdatedLabel}
-                    projectLabel={tooltipProjectLabel}
-                    project={timelineProject}
-                    branchLabel={tooltipBranchLabel}
-                    branchPlace={branchPlace}
-                    machineName={machineName}
-                    machineId={nodeIdOfLocation(sessionDirectory)}
-                    branchPrIconColor={branchPrIconColor}
-                    refLines={refLines}
-                    trackerDirectory={trackerDirectory}
-                    guestMarks={guestMarks}
-                    recap={currentRecap}
-                  />
-                </TooltipContent>
-              ) : null}
-            </Tooltip>
+            </SessionRowTooltip>
           </div>
 
           {streamingIndicator && !mobileVariant && !isTimelineRow ? (

@@ -13,7 +13,12 @@ import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 
-export function SessionProjectIcon({ directory, projectID = null, className }: { directory: string | null; projectID?: string | null; className?: string }): React.ReactNode {
+export function SessionProjectIcon({ directory, projectID = null, className, fallback }: {
+  directory: string | null;
+  projectID?: string | null;
+  className?: string;
+  fallback?: React.ReactElement;
+}): React.ReactNode {
   const { currentTheme } = useThemeSystem();
   const projects = useProjectsStore((state) => state.projects);
   const worktreesByProject = useSessionUIStore((state) => state.availableWorktreesByProject);
@@ -30,6 +35,7 @@ export function SessionProjectIcon({ directory, projectID = null, className }: {
     [anchorProject, directory, isChat, projects, worktreesByProject],
   );
 
+  if (fallback && !project) return fallback;
   if (isChat) {
     return <Icon name="chat-4" className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground', className)} />;
   }
@@ -41,7 +47,7 @@ export function SessionProjectIcon({ directory, projectID = null, className }: {
   const iconColor = resolveProjectColor(project.color) ?? undefined;
   const glyph = iconName ? (
     <Icon name={iconName} className={cn('h-3.5 w-3.5 shrink-0', className)} style={iconColor ? { color: iconColor } : undefined} />
-  ) : (
+  ) : fallback ?? (
     <Icon name="folder" className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground', className)} style={iconColor ? { color: iconColor } : undefined} />
   );
 

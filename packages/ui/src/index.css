@@ -3157,12 +3157,100 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
   cursor: default;
 }
 
+.oc-workspace:has([data-session-rail][data-sidebar-peek])::after {
+  content: '';
+  position: fixed;
+  inset-inline-start: 0;
+  top: var(--oc-peek-drag-inset, 0px);
+  width: var(--oc-left-sidebar-width);
+  height: calc(var(--oc-header-height) - var(--oc-peek-drag-inset, 0px));
+  pointer-events: none;
+  -webkit-app-region: no-drag;
+}
+[data-session-rail][data-sidebar-peek] {
+  clip-path: inset(-24px);
+  transition-property: clip-path, background-color, box-shadow;
+  transition-duration: var(--oc-rail-duration);
+  transition-timing-function: var(--oc-rail-easing);
+}
+[data-session-rail]:not([data-sidebar-peek]),
+[data-session-rail][data-sidebar-peek='out'] {
+  clip-path: var(--oc-rail-clip);
+  background-color: transparent;
+  box-shadow: none;
+}
+[data-tabs-section='folded']:not(:has([data-session-rename-form])) {
+  height: 0 !important;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-tabs-section][data-tab-motion]:not([data-tab-resizing]) {
+    transition: height var(--oc-motion-layout-duration) var(--oc-motion-layout-easing), visibility var(--oc-motion-layout-duration);
+  }
+}
+[data-session-rail]:not([data-sidebar-peek]) [data-session-add] {
+  width: 2rem;
+}
+[data-session-rail]:not([data-sidebar-peek]) [data-add-label] {
+  display: none;
+}
+[data-rail-tabs] [data-active-session-tab]::after {
+  position: absolute;
+  content: '';
+  inset-inline-start: 0;
+  inset-block: 6px;
+  width: 2px;
+  background: var(--foreground);
+  border-radius: 2px;
+}
+.session-tabs-vertical {
+  overflow-anchor: none;
+}
+[data-rail-tabs] .session-tabs-vertical {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+}
+[data-rail-tabs] .session-tabs-vertical::after {
+  content: '';
+  display: block;
+  height: max(0px, 100% + var(--oc-retained-scroll, 0px) - var(--oc-tab-list-height, 100%));
+}
+[data-rail-tabs] .session-tabs-vertical::-webkit-scrollbar {
+  display: none;
+}
+[data-session-rail]:not([data-sidebar-peek]) [data-rail-tabs] {
+  & .session-tab {
+    padding-inline-end: 4px;
+    overflow: hidden;
+  }
+  & .session-tab button, & .session-tab-title, & .session-tab-lead {
+    display: none;
+  }
+}
+.session-tabs-vertical [data-session-glyph] svg path {
+  fill: none !important;
+}
+.session-tabs-vertical .session-tab-state > :last-child {
+  position: absolute;
+  inset-inline-start: 19px;
+  bottom: 0;
+  margin-inline-start: 0;
+  border-radius: 50%;
+  background: var(--sidebar);
+}
+[data-session-rail]:not([data-sidebar-peek]) .session-tab-state > :first-child:not(:last-child) {
+  position: absolute;
+  inset-inline-start: 1px;
+  bottom: 0;
+  margin-inline-start: 0;
+  background: var(--sidebar);
+}
 /* Header session tabs: thin separators between inactive neighbours, hidden
    around the active or hovered tab (mirrors the titlebar tab language). */
 .session-tab-slot {
   position: relative;
 }
-.session-tab-slot:not(:first-child):not([data-active='true'])::before {
+.session-tabs-scroll .session-tab-slot:not(:first-child):not([data-active='true'])::before {
   content: '';
   position: absolute;
   top: 8px;
