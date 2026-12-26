@@ -53,6 +53,7 @@ import type { IconName } from '@/components/icon/icons';
 import { GuestIcon } from '@/components/layout/GuestRailIcon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
+import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useDraftRemoteTarget } from '@/lib/locations/useDraftRemoteTarget';
 import { panelContentDirectory } from '@/lib/spaces/space-creation-requests';
 import { useDeviceInfo } from '@/lib/device';
@@ -251,6 +252,7 @@ export const ContextPanelRail: React.FC = () => {
   const detachPanel = useContextPanelDetach();
   const effectiveDirectory = useEffectiveDirectory();
   const directoryKey = effectiveDirectory ? normalizeContextPanelDirectoryKey(effectiveDirectory) : '';
+  const awaitingDirectory = useGlobalSessionsStore((state) => !directoryKey && !state.hasLoaded && state.status !== 'error');
 
   const panelState = useUIStore((state) => (directoryKey ? state.contextPanelByDirectory[directoryKey] : undefined));
   const workStatusPanelVisible = useUIStore((state) => state.workStatusPanelVisible);
@@ -493,7 +495,7 @@ export const ContextPanelRail: React.FC = () => {
   }, [surfaces]);
 
   if (!directoryKey) {
-    return null;
+    return awaitingDirectory && !horizontal ? <div aria-hidden className="w-10 shrink-0" /> : null;
   }
 
   let orderNumber = 0;
