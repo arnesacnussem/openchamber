@@ -66,6 +66,11 @@
     min-width: 36px;
   }
 
+  /* The archive and menu buttons share the touch target minimum above. */
+  :root.mobile-pointer:not(.desktop-runtime) .oc-session-archive-room {
+    padding-inline-end: max(76px, calc(3.25rem * var(--padding-scale, 1)));
+  }
+
   /* The button keeps the 36px-wide lane every touch button gets, but stays
      as short as its icon; the hit area reaches 36px tall without growing the
      row. It never reaches sideways past the button's own box, so at any

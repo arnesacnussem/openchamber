@@ -71,7 +71,7 @@ export const resolveSessionRowActionLayout = ({
   const showMenuButton = alwaysShowActions;
   const hoverButtons = extraHoverActions + (showMenuButton ? 1 : 0);
   const vscodeAlwaysActionPaddingClass = hoverButtons === 0 ? undefined : ['group-hover:pe-8', 'group-hover:pe-14', 'group-hover:pe-18', 'group-hover:pe-22'][hoverButtons - 1];
-  const alwaysActionPaddingClass = showQuickArchiveAction ? 'pe-13' : 'pe-7';
+  const alwaysActionPaddingClass = showQuickArchiveAction ? 'pe-13 oc-session-archive-room' : 'pe-7';
   const actionsReserveClass = hoverButtons === 0
     ? undefined
     : isTimelineRow && !isOneLineTimelineRow
