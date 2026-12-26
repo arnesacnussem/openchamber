@@ -137,14 +137,16 @@ const renderVisibility = (args: Args, rowWidth: number) => {
     closest: () => null,
   } as unknown as HTMLDivElement;
   const result = { visible: false, fits: false, roomy: false, roomyBesidePanel: false, renders: 0 };
+  const measuredFrames: boolean[] = [];
 
   const Probe: React.FC = () => {
-    const { rowRef, visible, fits, roomy, roomyBesidePanel } = useWorkStatusVisibility(args);
+    const { rowRef, measured, visible, fits, roomy, roomyBesidePanel } = useWorkStatusVisibility(args);
     result.visible = visible;
     result.fits = fits;
     result.roomy = roomy;
     result.roomyBesidePanel = roomyBesidePanel;
     result.renders += 1;
+    if (measured) measuredFrames.push(visible);
     React.useLayoutEffect(() => {
       rowRef(rowNode);
       return () => rowRef(null);
@@ -155,6 +157,7 @@ const renderVisibility = (args: Args, rowWidth: number) => {
   act(() => { root.render(React.createElement(Probe)); });
   return {
     result,
+    measuredFrames,
     rowNode,
     /** Renders again after the test changed the stubbed store. */
     rerender: () => { act(() => { root.render(React.createElement(Probe)); }); },
@@ -183,6 +186,14 @@ afterEach(() => {
 });
 
 describe('useWorkStatusVisibility', () => {
+  test('a wide column starts visible on its first measured render and stays mounted across resizes', () => {
+    const { measuredFrames, teardown } = renderVisibility({ isMobile: false, isVSCode: false }, REQUIRED + 100);
+    expect(measuredFrames[0]).toBe(true);
+    act(() => { notify?.([{ contentRect: { width: REQUIRED - 1 } }]); });
+    expect(measuredFrames.at(-1)).toBe(false);
+    teardown();
+  });
+
   test('shows the panel when the row can afford both columns', () => {
     const { result, teardown } = renderVisibility(
       { isMobile: false, isVSCode: false },

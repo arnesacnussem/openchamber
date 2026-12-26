@@ -26,6 +26,7 @@ type Options = {
 };
 
 type Result = {
+  measured: boolean;
   fits: boolean;
   roomy: boolean;
   roomyBesidePanel: boolean;
@@ -92,11 +93,12 @@ export const useWorkStatusVisibility = ({ isMobile, isVSCode }: Options): Result
     setWideEnoughBesidePanel(width >= WORK_STATUS_REQUIRED_ROW_WIDTH + contextPanelWidthRef.current);
   }, []);
 
-  React.useEffect(() => {
-    if (!rowNode || typeof ResizeObserver === 'undefined') return undefined;
+  React.useLayoutEffect(() => {
+    if (!rowNode) return undefined;
 
     const measured = rowNode.closest<HTMLElement>('[data-chat-area]') ?? rowNode;
     applyAreaWidth(measured.getBoundingClientRect().width);
+    if (typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
@@ -116,5 +118,5 @@ export const useWorkStatusVisibility = ({ isMobile, isVSCode }: Options): Result
   const fits = contextPanelOpen && !isVSCode ? roomyBesidePanel : roomy;
   const visible = panelEnabled && fits;
 
-  return { rowRef, visible, fits, roomy, roomyBesidePanel };
+  return { rowRef, measured: wideEnough !== null, visible, fits, roomy, roomyBesidePanel };
 };

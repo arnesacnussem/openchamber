@@ -39,6 +39,7 @@ export const useWorkStatusPlacement = ({
         : effectiveSessionDirectory;
     const {
         rowRef: workStatusRowRef,
+        measured,
         visible: workStatusVisible,
         fits: workStatusFits,
         roomy: workStatusRoomy,
@@ -51,7 +52,7 @@ export const useWorkStatusPlacement = ({
         columnRootRef.current = node;
         workStatusRowRef(node);
     }, [columnRootRef, workStatusRowRef]);
-    const workStatusPanelMountable = !isMobile
+    const workStatusPanelMountable = measured && !isMobile
         && !pinned
         && chatSurfaceMode !== 'mini-chat';
     const showWorkStatusPanel = workStatusPanelMountable && workStatusVisible;
